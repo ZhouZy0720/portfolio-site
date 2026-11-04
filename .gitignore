@@ -1,0 +1,29 @@
+# 虚拟环境
+.venv/
+venv/
+
+# 运行时数据：数据库、上传图片、会话密钥，含个人信息，绝不上传
+data/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# 本地临时文件与日志
+.tmp/
+*.log
+.srv.log
+
+# 需求文档与课程材料不上传
+*.docx
+*.doc
+*.pdf
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
