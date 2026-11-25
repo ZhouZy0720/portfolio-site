@@ -4,6 +4,9 @@ venv/
 
 # 运行时数据：数据库、上传图片、会话密钥，含个人信息，绝不上传
 data/
+# 压缩包形式的运行时数据（data.zip 等）同样不上传
+data*.zip
+*.zip
 
 # Python
 __pycache__/
@@ -11,8 +14,9 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 
-# 本地临时文件与日志
+# 本地临时文件、测试残留目录与日志
 .tmp/
+tmp*/
 *.log
 .srv.log
 
