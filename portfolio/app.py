@@ -443,24 +443,33 @@ def initialize_accounts(app: Flask):
     with db.connection() as conn:
         if conn.execute("SELECT COUNT(*) FROM accounts").fetchone()[0]:
             raise SystemExit("已有账号；为避免覆盖，初始化已停止。")
+    print("请依次输入每位成员的独立账号、公开姓名和密码。密码不会显示或写入源代码。")
+    print("直接回车跳过登录名即可结束输入；也可以不定人数，随时补充。")
     people = []
     passwords = []
-    print("请依次输入三位成员的独立账号、公开姓名和密码。密码不会显示或写入源代码。")
-    for number in range(1, 4):
-        username = input(f"成员 {number} 登录名：").strip()
+    number = 0
+    while True:
+        number += 1
+        username = input(f"成员 {number} 登录名（直接回车结束）：").strip()
+        if not username:
+            if not people:
+                raise SystemExit("未创建任何账号。")
+            break
         display = input(f"成员 {number} 公开姓名：").strip()
         password = getpass.getpass(f"成员 {number} 密码（至少 10 位）：")
         if not re.fullmatch(r"[A-Za-z0-9_]{3,30}", username) or not display or len(password) < 10:
             raise SystemExit("登录名须为 3–30 位字母/数字/下划线，姓名不能为空，密码至少 10 位。未创建任何账号。")
+        if username in {person[0] for person in people}:
+            raise SystemExit(f"登录名 {username} 重复。未创建任何账号。")
+        if password in passwords:
+            raise SystemExit("每位成员必须使用不同的密码。未创建任何账号。")
         passwords.append(password)
         people.append((username, display, generate_password_hash(password)))
-    if len({person[0] for person in people}) != 3 or len(set(passwords)) != 3:
-        raise SystemExit("三位成员必须使用不同的登录名和密码。未创建任何账号。")
     with db.connection() as conn:
         for username, display, password_hash in people:
             cursor = conn.execute("INSERT INTO accounts(username,password_hash) VALUES (?,?)", (username, password_hash))
             conn.execute("INSERT INTO member_profiles(account_id,display_name) VALUES (?,?)", (cursor.lastrowid, display))
-    print("已创建三个独立账号。")
+    print(f"已创建 {len(people)} 个独立账号：{', '.join(person[0] for person in people)}")
 
 
 if __name__ == "__main__":
