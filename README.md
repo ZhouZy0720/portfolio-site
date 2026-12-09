@@ -48,10 +48,12 @@ py -m venv .venv
 .\.venv\Scripts\python tools\seed_demo.py
 ```
 
-脚本会做两件事：
+脚本会补齐两个示例项目：
 
-- 若数据库里有「四则运算」项目，把它的封面换成 assets/seed/mathquiz-cover.png；
-- 若还没有「多语言代码量统计工具 CodeLens」项目，写入该项目的正文、标签、封面与三张截图。
+- 「四则运算试题生成与练习评测系统」：正文、标签、封面与 8 张截图；
+- 「多语言代码量统计工具 CodeLens」：正文、标签、封面与 3 张截图。
+
+两个项目都已存在时只校正四则运算的封面，不会重复插入。
 
 图片来源是 assets/seed/，写入 data/ 与 data/media/；重复执行不会重复插入。data/ 仍不进 Git，账号与上传图片请自行备份。
 ## 安全约束

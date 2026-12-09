@@ -1,5 +1,4 @@
-# -*- coding: utf-8 -*-
-r"""写入演示用的两个项目：四则运算练习系统的封面、代码量统计工具 CodeLens 整个项目。
+r"""写入演示用的两个项目：四则运算练习系统、代码量统计工具 CodeLens。
 
 用法（在仓库根目录执行）：
 
@@ -25,6 +24,46 @@ from portfolio.db import Database  # noqa: E402
 DATA = ROOT / "data"
 MEDIA = DATA / "media"
 SEED = ROOT / "assets" / "seed"
+
+MATH_TITLE = "四则运算试题生成与练习评测系统"
+MATH_SUMMARY = (
+    "面向小学生的四则运算出题与练习工具：按年级自动配置难度，在线作答后自动判题，"
+    "自动整理错题本，并支持导出试卷。"
+)
+MATH_BACKGROUND = (
+    "小学低年级需要大量口算练习，老师和家长手工出题、批改费时，题目容易重复，"
+    "错题也难以长期跟踪。本项目把出题、作答、批改、错题整理串成一条自动化流程。"
+)
+MATH_GOAL = (
+    "让没有编程经验的家长也能一键生成合适难度的练习题，学生做完立即看到对错与用时，"
+    "错题自动沉淀，便于针对性复习。"
+)
+MATH_IMPLEMENTED = """1. 1–6 年级难度预设，按年级自动套用数字范围、运算符、混合步数与括号；
+2. 可切换「允许分数结果」「限制答案非负」，分数答案支持 3/4、1又1/2 等写法；
+3. 套内题目天然不重复，可选「避开以前出过的题」与最近 5 万道跨练习去重；
+4. 试卷导出支持 txt / html / doc，可只导空白卷或带答案与解题过程；
+5. 错题本汇总所有做错的题，按时间倒序查看；
+6. 单个练习最多 10000 题，出满一万题并保证零重复约 1 秒；
+7. 练习评测按题顺序作答，首答唯一生效，统计用时与正确率。"""
+MATH_PLANNED = "班级与多用户管理、错题智能推荐、移动端适配。"
+MATH_TECH = (
+    "Python 3 + Flask 提供本地 Web 服务，SQLite 保存练习与错题；"
+    "出题与求值复用调度场算法与逆波兰表达式求值，前后端共用同一套接口契约。"
+)
+MATH_RUN = """在项目目录执行：
+py -m venv .venv
+.venv\\Scripts\\python -m pip install -r requirements.txt
+.venv\\Scripts\\python -m mathquiz.web
+然后浏览器打开 http://127.0.0.1:5001 。服务只监听本机，历史保存在 data/mathquiz.sqlite3。"""
+MATH_TAGS = ["Flask", "Python", "SQLite", "Web", "教育"]
+MATH_SOURCE = "https://github.com/17-sunny/software-engineering"
+MATH_DEMO = "http://127.0.0.1:5003"
+MATH_SHOTS = [f"mathquiz-{i}.png" for i in range(1, 9)]
+MATH_CONTRIBUTIONS = [
+    "算法与后端逻辑",
+    "页面交互与前端样式",
+    "测试用例与统计文档",
+]
 
 CODE_TITLE = "多语言代码量统计工具 CodeLens"
 CODE_SUMMARY = (
@@ -82,30 +121,58 @@ def add_image(conn, project_id: int, role: str, src: Path, media: Path) -> str:
     return filename
 
 
-def ensure_mathquiz_cover(conn, media: Path) -> None:
-    src = SEED / "mathquiz-cover.png"
-    if not src.is_file():
-        print("跳过：找不到 assets/seed/mathquiz-cover.png")
-        return
-    row = conn.execute(
-        "SELECT id FROM projects WHERE title LIKE '%四则运算%' ORDER BY id LIMIT 1"
-    ).fetchone()
+def insert_project(conn, title, summary, background, goal, implemented, planned, technology,
+                   run_instructions, source_url, demo_url, tags, featured_order) -> int:
+    timestamp = now()
+    project_id = conn.execute(
+        """INSERT INTO projects(title,summary,background,goal,implemented,planned,technology,
+               run_instructions,source_url,demo_url,report_url,progress,status,featured_order,
+               published_at,created_at,updated_at)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (title, summary, background, goal, implemented, planned, technology,
+         run_instructions, source_url, demo_url, "", "completed", "published",
+         featured_order, timestamp, timestamp, timestamp),
+    ).lastrowid
+    conn.executemany(
+        "INSERT INTO project_tags(project_id, tag) VALUES(?,?)",
+        [(project_id, tag) for tag in tags],
+    )
+    return project_id
+
+
+def ensure_mathquiz(conn, media: Path) -> None:
+    row = conn.execute("SELECT id FROM projects WHERE title=?", (MATH_TITLE,)).fetchone()
     if row is None:
-        print("跳过封面：数据库里没有「四则运算」项目")
+        project_id = insert_project(
+            conn, MATH_TITLE, MATH_SUMMARY, MATH_BACKGROUND, MATH_GOAL,
+            MATH_IMPLEMENTED, MATH_PLANNED, MATH_TECH, MATH_RUN,
+            MATH_SOURCE, MATH_DEMO, MATH_TAGS, 1,
+        )
+        add_image(conn, project_id, "cover", SEED / "mathquiz-cover.png", media)
+        for name in MATH_SHOTS:
+            add_image(conn, project_id, "screenshot", SEED / name, media)
+        accounts = conn.execute("SELECT id FROM accounts ORDER BY id LIMIT 3").fetchall()
+        for account, description in zip(accounts, MATH_CONTRIBUTIONS):
+            conn.execute(
+                "INSERT OR IGNORE INTO contributions(project_id,account_id,description) VALUES(?,?,?)",
+                (project_id, account[0], description),
+            )
+        print(f"已写入四则运算项目（编号 {project_id}）")
         return
+
     project_id = row[0]
     covers = conn.execute(
         "SELECT filename FROM images WHERE project_id=? AND role='cover'", (project_id,)
     ).fetchall()
-    digest = sha256(src)
+    digest = sha256(SEED / "mathquiz-cover.png")
     if any(media_digest(media, item[0]) == digest for item in covers):
-        print("封面已是最新，跳过")
+        print("四则运算项目已存在，封面也是最新，跳过")
         return
     conn.execute(
         "UPDATE images SET role='archived' WHERE project_id=? AND role='cover'", (project_id,)
     )
-    add_image(conn, project_id, "cover", src, media)
-    print("已更新「四则运算」项目封面")
+    add_image(conn, project_id, "cover", SEED / "mathquiz-cover.png", media)
+    print("已更新四则运算项目封面")
 
 
 def ensure_code_counter(conn, media: Path) -> None:
@@ -113,26 +180,15 @@ def ensure_code_counter(conn, media: Path) -> None:
     if exists:
         print("CodeLens 项目已存在，跳过")
         return
-    timestamp = now()
-    project_id = conn.execute(
-        """INSERT INTO projects(title,summary,background,goal,implemented,planned,technology,
-               run_instructions,source_url,demo_url,report_url,progress,status,featured_order,
-               published_at,created_at,updated_at)
-           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-        (CODE_TITLE, CODE_SUMMARY, CODE_BACKGROUND, CODE_GOAL, CODE_IMPLEMENTED,
-         CODE_PLANNED, CODE_TECH, CODE_RUN, CODE_SOURCE, CODE_DEMO, "",
-         "completed", "published", 2, timestamp, timestamp, timestamp),
-    ).lastrowid
-    conn.executemany(
-        "INSERT INTO project_tags(project_id, tag) VALUES(?,?)",
-        [(project_id, tag) for tag in CODE_TAGS],
+    project_id = insert_project(
+        conn, CODE_TITLE, CODE_SUMMARY, CODE_BACKGROUND, CODE_GOAL,
+        CODE_IMPLEMENTED, CODE_PLANNED, CODE_TECH, CODE_RUN,
+        CODE_SOURCE, CODE_DEMO, CODE_TAGS, 2,
     )
     add_image(conn, project_id, "cover", SEED / "codecounter-cover.png", media)
     for name in ("codecounter-1.png", "codecounter-2.png", "codecounter-3.png"):
         add_image(conn, project_id, "screenshot", SEED / name, media)
-    account = conn.execute(
-        "SELECT id FROM accounts ORDER BY id LIMIT 1"
-    ).fetchone()
+    account = conn.execute("SELECT id FROM accounts ORDER BY id LIMIT 1").fetchone()
     if account:
         conn.execute(
             "INSERT OR IGNORE INTO contributions(project_id,account_id,description) VALUES(?,?,?)",
@@ -145,7 +201,7 @@ def main() -> None:
     MEDIA.mkdir(parents=True, exist_ok=True)
     db = Database(DATA / "portfolio.sqlite3")
     with db.connection() as conn:
-        ensure_mathquiz_cover(conn, MEDIA)
+        ensure_mathquiz(conn, MEDIA)
         ensure_code_counter(conn, MEDIA)
     print("完成。启动网站后可在首页看到两个精选项目。")
 
