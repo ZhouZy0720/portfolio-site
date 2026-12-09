@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "course-code-counter"
+version = "0.1.0"
+description = "A conservative multilingual source line counter"
+requires-python = ">=3.10"
+dependencies = ["Flask>=3.1,<4", "tree-sitter-language-pack==0.13.0"]
+
+[project.scripts]
+code-counter = "code_counter.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["code_counter*"]
+
+[tool.setuptools.package-data]
+code_counter = ["templates/*.html", "static/*.css", "static/*.js", "static/*.svg"]

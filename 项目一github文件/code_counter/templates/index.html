@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="app-token" content="{{ app_token }}">
+  <meta name="color-scheme" content="dark light">
+  <title>CodeLens · 多语言代码量统计</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+<body>
+  <div class="page-glows" aria-hidden="true">
+    <div class="page-glow page-glow-one"></div>
+    <div class="page-glow page-glow-two"></div>
+  </div>
+
+  <header class="topbar container">
+    <a class="brand" href="#top" aria-label="返回页面顶部">
+      <span class="brand-mark">{ }</span>
+      <span><strong>CodeLens</strong><small>代码量统计工作台</small></span>
+    </a>
+    <div class="topbar-right">
+      <span class="local-badge"><span class="status-dot"></span>本地运行 · 文件不上传云端</span>
+      <button id="theme-toggle" class="icon-button" type="button" aria-label="切换浅色主题">☀ <span>浅色模式</span></button>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <section class="hero">
+      <div class="eyebrow"><span class="eyebrow-line"></span> SOFTWARE ENGINEERING · PROJECT 01</div>
+      <h1>让每一行代码<br><span>都有据可查。</span></h1>
+      <p>上传源码、项目文件夹或压缩包，一次看清代码行、注释行与空白行。按语言和目录核对结果，下载可追溯的统计报告。</p>
+      <div class="hero-tags"><span>Python</span><span>Java</span><span>JavaScript</span><span>C / C++</span><span>UTF-8</span></div>
+    </section>
+
+    <div class="workspace-grid">
+      <section class="panel upload-panel" aria-labelledby="upload-title">
+        <div class="panel-heading"><span class="step">01</span><div><h2 id="upload-title">选择源码</h2><p>支持文件、文件夹、ZIP 和 RAR 压缩包</p></div></div>
+        <div id="drop-zone" class="drop-zone" tabindex="0" role="button" data-max-files="{{ max_upload_files }}" data-max-bytes="{{ max_upload_bytes }}" aria-label="点击选择文件，或将文件和文件夹拖入此处">
+          <div class="drop-icon">↑</div>
+          <strong>把源文件、文件夹或压缩包拖到这里</strong>
+          <span>也可以用下方按钮选择。ZIP 和 RAR 在本机解压后统计。</span>
+          <small>上传与压缩包展开后均最多 {{ max_upload_files }} 个文件、合计 {{ max_upload_mib }} MiB · 单个源码文件统计上限 {{ max_file_mib }} MiB</small>
+        </div>
+        <div class="upload-actions">
+          <button id="pick-single" class="button button-secondary" type="button">选择单个文件</button>
+          <button id="pick-multiple" class="button button-secondary" type="button">选择多个文件</button>
+          <button id="pick-folder" class="button button-secondary" type="button">选择文件夹</button>
+          <button id="pick-archive" class="button button-secondary" type="button">选择压缩包</button>
+        </div>
+        <input id="single-input" class="visually-hidden" type="file">
+        <input id="multiple-input" class="visually-hidden" type="file" multiple>
+        <input id="folder-input" class="visually-hidden" type="file" webkitdirectory directory multiple>
+        <input id="archive-input" class="visually-hidden" type="file" accept=".zip,.rar,application/zip,application/vnd.rar,application/x-rar-compressed">
+        <div class="queue-head"><strong>待统计文件 <span id="selected-count" class="count-pill">0</span></strong><button id="clear-files" class="text-button" type="button">清空列表</button></div>
+        <p id="queue-hint" class="helper">尚未选择文件。可多次选择，文件会追加到列表中。</p>
+        <div id="selected-list" class="selected-list" aria-live="polite"></div>
+        <p id="upload-limit" class="form-message" role="alert" hidden></p>
+      </section>
+
+      <section class="panel config-panel" aria-labelledby="config-title">
+        <div class="panel-heading"><span class="step">02</span><div><h2 id="config-title">设置统计条件</h2><p>只计算完整解析成功的文件</p></div></div>
+        <div class="field-block">
+          <div class="field-title"><strong>统计语言</strong><span>至少选择一种</span></div>
+          <div class="language-grid">
+            <label class="checkbox-card"><input type="checkbox" name="language" value="py" checked><span class="check-mark"></span><span>Python <small>.py / .pyi</small></span></label>
+            <label class="checkbox-card"><input type="checkbox" name="language" value="java" checked><span class="check-mark"></span><span>Java <small>.java</small></span></label>
+            <label class="checkbox-card"><input type="checkbox" name="language" value="js" checked><span class="check-mark"></span><span>JavaScript <small>.js</small></span></label>
+            <label class="checkbox-card"><input type="checkbox" name="language" value="c" checked><span class="check-mark"></span><span>C <small>.c</small></span></label>
+            <label class="checkbox-card"><input type="checkbox" name="language" value="cpp" checked><span class="check-mark"></span><span>C++ <small>.cpp / .cc / .cxx</small></span></label>
+            <label class="checkbox-card"><input type="checkbox" name="language" value="c-cpp" checked><span class="check-mark"></span><span>C/C++ 头文件 <small>.h / .hpp</small></span></label>
+            <label class="checkbox-card"><input type="checkbox" name="language" value="cs" checked><span class="check-mark"></span><span>C# <small>.cs</small></span></label>
+            <label class="checkbox-card"><input type="checkbox" name="language" value="cython" checked><span class="check-mark"></span><span>Cython <small>.pyx / .pxd</small></span></label>
+          </div>
+        </div>
+        <details class="field-block category-options" open>
+          <summary>其他文件纳入总计</summary>
+          <p class="helper">默认单独统计。勾选后纳入本次总计。</p>
+          <div class="category-choices">
+            {% for key, label in category_labels.items() %}
+            <label class="include-python"><input type="checkbox" name="include-category" value="{{ key }}"> {{ label }}</label>
+            {% endfor %}
+          </div>
+        </details>
+        <div class="field-block">
+          <label class="field-title" for="encoding-input"><strong>备用编码</strong><span>用于无 BOM 的非 UTF-8 文件</span></label>
+          <select id="encoding-input" class="encoding-input">
+            <option value="skip">未确认编码时跳过</option>
+            <option value="select">选择备用编码</option>
+          </select>
+          <fieldset id="encoding-choices" class="encoding-choices" aria-describedby="encoding-choice-help" disabled>
+            <legend>选择一个或多个编码</legend>
+            <p class="helper" id="encoding-choice-help">切换到「选择备用编码」后可勾选。扫描按显示顺序尝试，文件明细会显示实际使用的编码。</p>
+            <div class="category-choices">
+            {% for value, label in encoding_options.items() %}
+              <label class="include-python"><input type="checkbox" name="fallback-encoding" value="{{ value }}"> <span>{{ label }}</span></label>
+            {% endfor %}
+            </div>
+          </fieldset>
+          <details id="file-encoding-settings" class="special-details">
+            <summary>逐文件指定编码</summary>
+            <p class="helper">填写结果里的相对路径。指定编码优先于备用编码，且须与文件已有的 BOM 一致。打开历史报告后，可重新选择对应的原文件或压缩包再复算。</p>
+            <form id="file-encoding-form" class="file-encoding-form">
+              <label>相对路径 <input id="file-encoding-path" type="text" required maxlength="600" placeholder="例如 src/example.c"></label>
+              <label>指定编码
+                <select id="file-encoding-value" required>
+                  <option value="">请选择</option>
+                  {% for value, label in file_encodings.items() %}
+                  <option value="{{ value }}">{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <button id="file-encoding-apply" class="button button-secondary" type="submit">应用并复算</button>
+            </form>
+            <ul id="file-encoding-list" class="file-encoding-list" hidden></ul>
+          </details>
+          <label class="include-python"><input id="include-python-crlf" type="checkbox"> 将带 CRLF 字符串续行的 Python 类文件纳入本次总计</label>
+          <label class="include-python"><input id="include-lambda" type="checkbox"> 纳入 Lambda 表达式和匿名 JavaScript 箭头函数</label>
+          <p class="helper">此选项影响函数个数和按函数计算的行数分布。赋值给变量或属性的 JavaScript 箭头函数始终按现有口径统计。</p>
+        </div>
+        <div class="field-block">
+          <label class="field-title" for="exclude-input"><strong>额外排除项</strong><span>可留空</span></label>
+          <textarea id="exclude-input" rows="3" placeholder="例如：tests、*.min.js、src/generated&#10;每行或用英文逗号分隔一个模式"></textarea>
+          <p class="helper">默认排除 {{ default_excluded_dirs | join('、') }} 目录。</p>
+        </div>
+        <div class="config-footer">
+          <p>有 BOM 时按标记解码。未指定编码且无 BOM 的文件优先用 UTF-8，再尝试备用编码。</p>
+          <button id="start-button" class="button button-primary" type="button">开始统计 <span aria-hidden="true">↗</span></button>
+        </div>
+      </section>
+    </div>
+
+    <section id="progress-panel" class="panel progress-panel" aria-live="polite" hidden>
+      <div class="progress-copy"><div><span class="eyebrow small">正在处理</span><h2 id="progress-title">准备上传文件…</h2><p id="progress-detail">请稍候，正在整理本次统计任务。</p></div><button id="cancel-button" class="button button-secondary" type="button">取消统计</button></div>
+      <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+    </section>
+
+    <section class="panel history-panel" aria-labelledby="history-title">
+      <div class="table-heading"><div><h2 id="history-title">历史记录 <span id="history-count" class="count-pill">0</span></h2><p>保存已完成统计的报告，重启服务后仍可查看和下载；上传的源码不会保留。</p></div><button id="history-refresh" class="button button-secondary" type="button">刷新</button></div>
+      <div id="history-list" class="history-list"></div>
+      <p id="history-empty" class="empty-table">暂无历史记录。完成一次统计后会自动保存。</p>
+      <button id="history-more" class="button button-secondary history-more" type="button" aria-controls="history-list" aria-expanded="false" hidden>展开全部历史</button>
+    </section>
+
+    <section id="results" class="results" aria-labelledby="result-title"
+      data-file-types='{{ issue_type_labels|tojson }}' data-extended-types='{{ extended_labels|tojson }}' hidden>
+      <div class="section-heading"><div><span class="eyebrow small">ANALYSIS COMPLETE</span><h2 id="result-title">统计结果</h2><p id="result-meta">行数合计仅包含成功统计的文件。</p></div><div class="export-actions"><button id="download-json" class="button button-secondary" type="button">下载 JSON</button><button id="download-csv" class="button button-secondary" type="button">下载 CSV</button></div></div>
+      <div class="summary-grid">
+        <article class="metric-card"><span>已选范围 · 物理总行</span><strong id="metric-total">0</strong><small>已纳入汇总的文件</small></article>
+        <article class="metric-card"><span>已选范围 · 有效代码行</span><strong id="metric-code">0</strong><small id="metric-ratio">代码占比 —</small></article>
+        <article class="metric-card"><span>纯注释行</span><strong id="metric-comment">0</strong><small>不含与代码混合的行</small></article>
+        <article class="metric-card"><span>空白行</span><strong id="metric-blank">0</strong><small>包括多行结构内的空白行</small></article>
+      </div>
+      <div class="scan-status" id="scan-status"></div>
+      <section class="panel table-panel language-panel category-panel" aria-labelledby="language-title">
+        <div class="table-heading"><div>
+          <h3 id="language-title">常规源码 · 按语言汇总</h3>
+          <p id="language-metrics-help"></p>
+        </div><span class="category-totals" id="source-totals"></span></div>
+        <div class="file-tools distribution-controls">
+          <label for="distribution-scope">行数分布口径</label>
+          <select id="distribution-scope" aria-describedby="language-metrics-help">
+            <option value="file">按单个源码文件</option>
+            <option value="function">按单个函数</option>
+          </select>
+        </div>
+        <div class="table-scroll"><table aria-describedby="language-metrics-help"><thead><tr>
+          <th scope="col">语言</th><th scope="col">源文件数</th><th scope="col">物理总行</th>
+          <th scope="col">空行数</th><th scope="col">纯注释行数</th><th scope="col">代码行数</th><th scope="col">代码占比</th>
+          <th scope="col">函数个数</th>
+          <th scope="col">最大值<span class="metric-unit">_物理行数</span></th>
+          <th scope="col">最小值<span class="metric-unit">_物理行数</span></th>
+          <th scope="col">均值<span class="metric-unit">_物理行数</span></th>
+          <th scope="col">中位数<span class="metric-unit">_物理行数</span></th>
+          <th scope="col">最大值<span class="metric-unit">_有效行数</span></th>
+          <th scope="col">最小值<span class="metric-unit">_有效行数</span></th>
+          <th scope="col">均值<span class="metric-unit">_有效行数</span></th>
+          <th scope="col">中位数<span class="metric-unit">_有效行数</span></th>
+        </tr></thead><tbody id="language-body"></tbody></table></div>
+        <p class="helper" id="language-metrics-note" hidden></p>
+        <details id="function-warnings" class="special-details" hidden>
+          <summary>查看函数统计说明 <span id="function-warning-count" class="count-pill"></span></summary>
+          <p class="helper"><strong>* 表示函数识别可能不完整。</strong> 文件已经完成行分类，但在识别函数定义时发现了语法解析异常。常见情况包括宏或条件编译、编译器扩展，以及不完整的语法结构。</p>
+          <p class="helper">函数个数和按函数计算的行数分布基于已识别的定义，可能存在漏计或误计。文件总量、代码行分类和按文件计算的行数分布仍使用原文件的统计结果。</p>
+          <p class="helper">行号对应原始文件。每个文件最多展示 20 条解析提示，位置是解析器发现异常的地方。</p>
+          <p class="helper" id="function-warning-languages"></p>
+          <div class="file-tools result-search-tools" id="function-warning-filter" hidden>
+            <input id="function-warning-search" type="search" placeholder="搜索文件名或路径" aria-label="搜索有函数解析提示的文件">
+            <label for="function-warning-language">按语言查看</label>
+            <select id="function-warning-language"></select>
+          </div>
+          <div id="function-warning-files"></div>
+        </details>
+      </section>
+      <section class="panel table-panel category-panel" aria-labelledby="categories-title">
+        <div class="table-heading"><div><h3 id="categories-title">其他可统计文件</h3><p>展开类别可查看类型汇总和逐文件行数。</p></div></div>
+        <div id="other-categories"></div>
+        <p id="categories-empty" class="empty-table" hidden></p>
+      </section>
+      <section id="special-panel" class="panel table-panel special-panel" aria-labelledby="special-title" hidden>
+        <div class="table-heading"><div><h3 id="special-title">特殊情况与分组统计</h3><p>每个文件只计入一个分组。总计包含已纳入的常规源码和其他文件。</p></div></div>
+        <div class="table-scroll"><table><thead><tr><th>汇总分组</th><th>文件</th><th>物理总行</th><th>空白</th><th>注释</th><th>代码</th><th>代码占比</th></tr></thead><tbody id="groups-body"></tbody></table></div>
+        <details class="special-details">
+          <summary>按编码汇总（已纳入总计）</summary>
+          <div class="table-scroll"><table><thead><tr><th>编码</th><th>文件</th><th>物理总行</th><th>空白</th><th>注释</th><th>代码</th><th>代码占比</th></tr></thead><tbody id="encoding-body"></tbody></table></div>
+        </details>
+        <details id="special-details" class="special-details">
+          <summary>查看特殊文件 <span id="special-count" class="count-pill">0</span></summary>
+          <p id="special-summary" class="helper"></p>
+          <div class="file-tools result-search-tools special-filters">
+            <input id="special-search" type="search" placeholder="搜索文件名或路径" aria-label="搜索特殊文件">
+            <select id="special-tag" aria-label="按特殊情况筛选"><option value="">全部情况</option><option value="c_continuation">C/C++ 续行</option><option value="python_crlf">Python 字符串 CRLF 续行</option><option value="non_utf8">已解码的非 UTF-8</option><option value="encoding_unknown">编码未确认</option><option value="additional_language">C# / Cython</option><option value="jpeg">JPEG 图片</option></select>
+            <select id="special-encoding" aria-label="按编码筛选"></select>
+          </div>
+          <div class="table-scroll result-scroll" tabindex="0" role="region" aria-label="特殊文件明细"><table><thead><tr><th>相对路径</th><th>情况</th><th>编码</th><th>物理总行</th><th>续行标记数</th><th>标记所在行</th><th>拼接后行数</th><th>是否纳入</th><th>逐文件编码</th></tr></thead><tbody id="special-body"></tbody></table></div>
+          <p id="special-empty" class="empty-table" hidden>没有匹配的特殊文件。</p>
+        </details>
+      </section>
+      <div class="chart-grid">
+        <section class="panel chart-panel" aria-labelledby="lang-chart-title"><div class="chart-title"><h3 id="lang-chart-title">语言占比</h3><span>按代码行计算</span></div><div class="donut-layout"><div id="language-donut" class="donut"><div><strong id="donut-total">0</strong><small>代码行</small></div></div><div id="language-legend" class="legend"></div></div></section>
+        <section class="panel chart-panel" aria-labelledby="line-chart-title"><div class="chart-title"><h3 id="line-chart-title">行数构成</h3><span>已纳入总计的文件</span></div><div class="composition-values"><div><span class="legend-dot code"></span>代码行 <strong id="composition-code">0</strong></div><div><span class="legend-dot comment"></span>纯注释 <strong id="composition-comment">0</strong></div><div><span class="legend-dot blank"></span>空白行 <strong id="composition-blank">0</strong></div></div><div id="composition-bar" class="composition-bar"></div><p class="helper">混合行归为代码行；总行 = 代码行 + 纯注释行 + 空白行。</p></section>
+      </div>
+      <div class="table-grid">
+        <section class="panel table-panel directory-panel" aria-labelledby="directory-title">
+          <div class="table-heading">
+            <div><h3 id="directory-title">按目录汇总</h3><p>按文件搜索可查看所在目录，数值为目录汇总。</p></div>
+            <div class="file-tools result-search-tools"><input id="directory-search" type="search" placeholder="搜索目录、文件名或路径" aria-label="按目录或文件搜索汇总"></div>
+          </div>
+          <div class="table-scroll result-scroll" tabindex="0" role="region" aria-labelledby="directory-title"><table><thead><tr><th>目录</th><th>文件</th><th>总行</th><th>空白</th><th>注释</th><th>代码</th><th>代码占比</th></tr></thead><tbody id="directory-body"></tbody></table></div>
+        </section>
+      </div>
+      <section class="panel table-panel files-panel" aria-labelledby="files-title"><div class="table-heading"><div><h3 id="files-title">逐文件明细</h3><p>可按路径、语言或代码行数排序</p></div><div class="file-tools result-search-tools"><input id="file-search" type="search" placeholder="搜索文件名或路径" aria-label="搜索逐文件明细"><select id="file-sort" aria-label="文件排序"><option value="path">按路径排序</option><option value="language">按语言排序</option><option value="code">按代码行数排序</option></select></div></div><div class="table-scroll result-scroll" tabindex="0" role="region" aria-labelledby="files-title"><table><thead><tr><th>相对路径</th><th>语言</th><th>分组</th><th>总行</th><th>空白</th><th>注释</th><th>代码</th><th>代码占比</th><th>函数个数</th><th>函数明细</th></tr></thead><tbody id="files-body"></tbody></table></div><p id="files-empty" class="empty-table" hidden>没有匹配的文件。</p></section>
+      <section class="panel table-panel issues-panel" aria-labelledby="issues-title">
+        <div class="table-heading"><div><h3 id="issues-title">其他文件与跳过原因 <span id="issue-count" class="count-pill">0</span></h3><p>这些文件不计入行数合计</p></div>
+          <div class="file-tools result-search-tools"><input id="issue-search" type="search" placeholder="搜索文件名或路径" aria-label="搜索其他文件与跳过原因"><select id="issue-category" aria-label="按文件类别筛选"><option value="">全部类别</option></select></div>
+        </div>
+        <div class="table-scroll result-scroll" tabindex="0" role="region" aria-labelledby="issues-title"><table><thead><tr><th>类别</th><th>状态</th><th>相对路径</th><th>原因代码</th><th>说明</th></tr></thead><tbody id="issues-body"></tbody></table></div>
+        <p id="issues-empty" class="empty-table" hidden>没有匹配的文件。</p>
+      </section>
+    </section>
+
+    <section class="method-note"><span class="method-icon">i</span><p><strong>统计口径</strong>：物理总行 = 空白行 + 纯注释行 + 代码行。代码与注释混合时算代码行；跨行字符串中的非空文本算代码行。系统仅汇总完整解析成功的文件。</p></section>
+  </main>
+  <footer class="footer container"><span>CodeLens · 本地多语言代码量统计工具</span><span>项目一 · 软件工程课程设计</span></footer>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
